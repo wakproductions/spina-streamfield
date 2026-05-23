@@ -1,38 +1,86 @@
 # Spina::Streamfield
 
-TODO: Delete this and the text below, and describe your gem
-
-Welcome to your new gem! In this directory, you'll find the files you need to be able to package up your Ruby library into a gem. Put your Ruby code in the file `lib/spina/streamfield`. To experiment with that code, run `bin/console` for an interactive prompt.
+A StreamField component for Spina
 
 ## Installation
 
-TODO: Replace `UPDATE_WITH_YOUR_GEM_NAME_IMMEDIATELY_AFTER_RELEASE_TO_RUBYGEMS_ORG` with your gem name right after releasing it to RubyGems.org. Please do not do it earlier due to security reasons. Alternatively, replace this section with instructions to install your gem from git if you don't plan to release to RubyGems.org.
-
-Install the gem and add to the application's Gemfile by executing:
-
-```bash
-bundle add UPDATE_WITH_YOUR_GEM_NAME_IMMEDIATELY_AFTER_RELEASE_TO_RUBYGEMS_ORG
+```ruby
+# Gemfile
+gem 'Spina' # prerequisite
+gem 'spina-streamfield'
 ```
+## What is this thing?
 
-If bundler is not being used to manage dependencies, install the gem by executing:
+It's basically a Ruby version of the StreamField component in the Python Wagtail CMS, but for Spina CMS! It provides an open-ended page component where the admin content creator can mixmatch any other Spina component in a sort of list, even custom components that you build in your app.
 
-```bash
-gem install UPDATE_WITH_YOUR_GEM_NAME_IMMEDIATELY_AFTER_RELEASE_TO_RUBYGEMS_ORG
-```
+![streamfield_demo.gif](docs/streamfield_demo.gif)
+
+It was created because I disliked the way Trix stored media like images and YouTube links in the RichText field. Links were hard coded, making them difficult to mass edit or customize how they are displayed.
+
+Here's how StreamField works in Wagtail. This one is very similar in concept:
+
+https://youtu.be/9YLBJC1rPnk?si=EliQ_gNI89cXhinQ
 
 ## Usage
 
-TODO: Write usage instructions here
+Base components that are registered are MultiLine, RichText, and Image. To make other components available in the
+Streamfield:
+```ruby
+# config/initializers/spina.rb
 
-## Development
+# Custom YouTube component in the hosting program  
+Spina::Part.register(Spina::Parts::YoutubeVideo)
 
-After checking out the repo, run `bin/setup` to install dependencies. Then, run `rake spec` to run the tests. You can also run `bin/console` for an interactive prompt that will allow you to experiment.
+# Register custom StreamField block types.
+# Runs after class reload (which resets @component_types to defaults), so additions are re-applied on each reload.
+Spina::Parts::StreamField.register_component("YouTube Video", Spina::Parts::YoutubeVideo)
+# Spina::Parts::StreamField.unregister_component("Image")  # example: remove a default
 
-To install this gem onto your local machine, run `bundle exec rake install`. To release a new version, update the version number in `version.rb`, and then run `bundle exec rake release`, which will create a git tag for the version, push git commits and the created tag, and push the `.gem` file to [rubygems.org](https://rubygems.org).
+
+# config/initializers/themes/default.rb
+theme.parts = [
+  {name: "streamfield", title: "Article Body", part_type: "Spina::Parts::StreamField"},
+]
+
+theme.view_templates = [
+  {name: "page_parts_demo", title: "Page Parts Demo", parts: %w[streamfield]}
+]
+```
+
+In your display template:
+```erb
+<%= # app/views/defaults/pages/page_parts_demo.html.erb %>
+
+<% content(:streamfield)&.each do |item| %>
+  <% if item.part_type == "Spina::Parts::MultiLine" %>
+    <%= markdown(item.content_part.content) %>
+  <% elsif item.part_type == "Spina::Parts::YoutubeVideo" %>
+    <figure class="py-2">
+      <%= render(partial: 'default/pages/youtube_video', locals: { youtube_part: item.content_part }) %>
+    </figure>
+  <% elsif item.part_type == "Spina::Parts::Image" %>
+    <figure class="py-2">
+      <%= content.image_tag(item.content_part, {}, { style: "max-width: 600px;" }) %>
+      <% if item.content_part.alt.present? %>
+        <figcaption><%= item.content_part.alt %></figcaption>
+      <% end %>
+    </figure>
+  <% end %>
+<% end %>
+```
+
+Notice that in the example above I have a Markdown helper that allows me to use Markdown in the MultiLine component:
+```ruby
+module ApplicationHelper
+  def markdown(text_page_part)
+    Kramdown::Document.new(text_page_part.to_s).to_html.html_safe
+  end
+end
+```
 
 ## Contributing
 
-Bug reports and pull requests are welcome on GitHub at https://github.com/[USERNAME]/spina-streamfield.
+Open a PR or Issue if you want, or not
 
 ## License
 

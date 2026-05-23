@@ -3,6 +3,9 @@ module Spina
     class StreamField < Base
       include AttrJson::NestedAttributes
 
+      attr_json :content, StreamFieldContent.to_type, array: true
+      attr_json_accepts_nested_attributes_for :content
+
       @component_types = {
         "MultiLine" => "Spina::Parts::MultiLine",
         "Image"     => "Spina::Parts::Image",
@@ -28,8 +31,6 @@ module Spina
         end
       end
 
-      attr_json :content, StreamFieldContent.to_type, array: true
-      attr_json_accepts_nested_attributes_for :content
     end
   end
 end
