@@ -1,10 +1,10 @@
 # frozen_string_literal: true
 
+require "spina"
 require_relative "streamfield/version"
+require_relative "streamfield/engine"
 
 module Spina
   module Streamfield
-    class Error < StandardError; end
-    # Your code goes here...
   end
 end
